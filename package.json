@@ -1,0 +1,8 @@
+{
+  "name": "jp-consulting-pptx",
+  "version": "0.1.0",
+  "description": "Claude skill: Japanese consulting-style PowerPoint decks without AI-generated tells",
+  "license": "MIT",
+  "private": true,
+  "dependencies": { "pptxgenjs": "^3.12.0" }
+}

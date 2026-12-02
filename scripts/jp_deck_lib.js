@@ -231,6 +231,14 @@ function createDeck(opts = {}) {
     s.addText(text, { x: rr.x + 1.25, y: rr.y, w: rr.w - 1.5, h: rr.h, isTextBox: true, margin: 0, fontSize: 16, bold: true, color: C.text2, valign: "middle", align: "left", lineSpacingMultiple: 1.15, objectName: "takeaway-text", fit: "none" });
   };
 
+  // A negative or near-zero box height makes PowerPoint refuse to open the file ("could not open"),
+  // so fail at build time with the minimum rect height instead of writing it.
+  const MIN_ITEMS_H = 0.3;
+  const minH = (h, where, hint) => {
+    if (h < MIN_ITEMS_H) throw new Error(`${where}: items area is ${h.toFixed(2)}in (< ${MIN_ITEMS_H}in). Use ${hint}.`);
+    return h;
+  };
+
   // N-column block: tinted head + hairline-bordered body (+ optional verdict strip `foot`).
   // cols: [{ head, items:[…], foot?, hl? }]
   api.columns = (s, cols, r, o = {}) => {
@@ -239,8 +247,8 @@ function createDeck(opts = {}) {
       const x = r.x + i * (cw + gap);
       s.addText(c.head, { x, y: r.y, w: cw, h: headH, isTextBox: true, margin: [11, 11, 0, 0], shape: pres.ShapeType.rect, fill: { color: c.hl ? C.accent1 : C.background2 }, color: c.hl ? C.background1 : C.text2, bold: true, fontSize: 16, valign: "middle", align: "left", objectName: `col-head-${i + 1}`, fit: "none" });
       s.addShape(pres.ShapeType.rect, { x, y: r.y + headH, w: cw, h: r.h - headH, fill: { color: C.background1 }, line: { color: hex.accent5, width: 0.75 }, objectName: `col-body-${i + 1}` });
-      const itemsH = r.h - headH - 0.4 - (c.foot ? footH + 0.1 : 0);
-      api.bullets(s, c.items, { x: x + 0.2, y: r.y + headH + 0.2, w: cw - 0.4, h: itemsH }, { size: o.size || SIZE.body, name: `col-items-${i + 1}` });
+      const itemsH = minH(r.h - headH - 0.4 - (c.foot ? footH + 0.1 : 0), `columns[${i}]`, `h ≥ ${(headH + 0.4 + (c.foot ? footH + 0.1 : 0) + MIN_ITEMS_H).toFixed(2)}`);
+      if (c.items && c.items.length) api.bullets(s, c.items, { x: x + 0.2, y: r.y + headH + 0.2, w: cw - 0.4, h: itemsH }, { size: o.size || SIZE.body, name: `col-items-${i + 1}` });
       if (c.foot) s.addText(c.foot, { x: x + 0.2, y: r.y + r.h - footH - 0.2, w: cw - 0.4, h: footH, isTextBox: true, margin: [11, 11, 0, 0], shape: pres.ShapeType.rect, fill: { color: C.background2 }, color: c.hl ? C.accent2 : C.text2, bold: true, fontSize: 14, valign: "middle", align: "left", objectName: `col-foot-${i + 1}`, fit: "none" });
     });
   };
@@ -257,7 +265,7 @@ function createDeck(opts = {}) {
         align: "center", valign: "middle", margin: [4, 4, 0, 0], objectName: `step-${i + 1}`, fit: "none",
       });
       const bw = cw - overlap - 0.1;
-      if (st.items) api.bullets(s, st.items, { x, y: r.y + hh + 0.25, w: bw, h: r.h - hh - 0.25 - (hasOut ? outH + 0.2 : 0) }, { size: o.size || 14, name: `step-items-${i + 1}` });
+      if (st.items && st.items.length) api.bullets(s, st.items, { x, y: r.y + hh + 0.25, w: bw, h: minH(r.h - hh - 0.25 - (hasOut ? outH + 0.2 : 0), `chevrons[${i}]`, `h ≥ ${(hh + 0.25 + (hasOut ? outH + 0.2 : 0) + MIN_ITEMS_H).toFixed(2)} or a smaller headH`) }, { size: o.size || 14, name: `step-items-${i + 1}` });
       if (st.out) s.addText([{ text: "成果物", options: { fontSize: 10, color: C.accent3, breakLine: true } }, { text: st.out, options: { fontSize: 13, bold: true, color: C.text2 } }],
         { x, y: r.y + r.h - outH, w: bw, h: outH, isTextBox: true, margin: [10, 10, 4, 4], shape: pres.ShapeType.rect, fill: { color: C.background2 }, valign: "middle", align: "left", objectName: `step-out-${i + 1}`, fit: "none" });
     });

@@ -50,13 +50,13 @@ d.bullets(s, ["体言止めの行", { t: "補足", lv: 1 }], { x: L.body.x, y: L
 d.barChart(s, { labels, series: [{ name, values }] }, rect, { hi: 0 });
 d.table(s, rows, rect, { numCols: [1, 2], hlRow: 2 });
 d.columns(s, [{ head, items, foot, hl }], rect);
-d.chevrons(s, [{ head, items, out, hl }], rect);
+d.chevrons(s, [{ head, items, out, hl }], rect, { headH: 0.8 });   // rect.h ≥ headH + 0.55 (+1.05 with out)
 d.takeaway(s, "示唆の一文");                      // bottom of body zone
 d.note(s, ["出所：…", "注：…"]);
 await d.finish("out.pptx");                       // writes, then runs postprocess_jp.py
 ```
 
-`scripts/sample_deck.js` builds an 8-slide reference deck that uses every component; read it before writing a new build script. Color options for lines, tables, and charts need hex from `d.THEME.colors`; text and fills take scheme colors `d.C.*`. `postprocess_jp.py` fails loudly if a scheme color leaked into a hex-only option.
+`scripts/sample_deck.js` builds an 8-slide reference deck that uses every component; read it before writing a new build script. Color options for lines, tables, and charts need hex from `d.THEME.colors`; text and fills take scheme colors `d.C.*`. `postprocess_jp.py` fails loudly if a scheme color leaked into a hex-only option. `chevrons` and `columns` throw if the rect is too short to leave at least 0.3in for `items` (a negative box height makes PowerPoint refuse to open the file); the error names the minimum `h`. For a short one-line flow, such as an NG row, pass a smaller `headH` (e.g. 0.5 with `h: 1.2`). Empty `items: []` draws no bullet box.
 
 Do not call `pres.addText` with a custom `fontFace`; the theme fonts carry the Latin and Japanese pairing. A hard-coded font breaks the East Asian mapping.
 
